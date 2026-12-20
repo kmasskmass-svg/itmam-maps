@@ -76,7 +76,7 @@ radial-gradient(circle,var(--line) 1px,transparent 1px) 0 0/22px 22px}
 .n.has.open::after{content:"−"}
 .n.has{padding-inline-end:30px}
 .n[data-d="0"]{padding-inline-end:18px}.n[data-d="0"]::after{display:none}
-@media(max-width:600px){.n{max-width:210px;font-size:14px}#stage{height:calc(100vh - 150px)}}
+@media(max-width:600px){.n[data-d="0"]{font-size:19px;padding:8px 12px;max-width:140px}.n{max-width:210px;font-size:14px}#stage{height:calc(100vh - 150px)}}
 .n.hit{background:var(--hi)}
 .n.cur{outline:3px solid #f0b400}
 .n[data-s=R]{--c:var(--R)}.n[data-s=G]{--c:var(--G)}.n[data-s=B]{--c:var(--B)}.n[data-s=N]{--c:var(--N)}.n[data-s=D]{--c:var(--D)}
@@ -86,9 +86,10 @@ radial-gradient(circle,var(--line) 1px,transparent 1px) 0 0/22px 22px}
 </style>
 <style>
 .fullb{font-weight:700;border-color:var(--acc)!important}
-#fbar{display:none;position:fixed;top:10px;left:10px;z-index:20;gap:6px}
+#fbar{display:none;position:fixed;top:10px;left:10px;right:10px;z-index:20;gap:6px;pointer-events:none}
+#fbar button{pointer-events:auto}
 #fbar button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 16px/1 "Noto Naskh Arabic",serif;box-shadow:0 2px 8px #0003;cursor:pointer;padding:0 12px}
-#fbar .t{max-width:46vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;pointer-events:none;background:var(--band);color:#fff;border-color:var(--band)}
+#fbar .t{margin-inline-start:auto;flex:0 1 auto;min-width:0;max-width:calc(100vw - 250px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;pointer-events:none;background:var(--band);color:#fff;border-color:var(--band)}
 body.full header,body.full nav,body.full .note,body.full #tip{display:none}
 body.full #fbar{display:flex}
 body.full #stage{height:100vh;height:100dvh}
@@ -144,12 +145,12 @@ function draw(){
   const size=new Map();list.forEach(n=>{const e=els.get(n.id);size.set(n.id,[e.offsetWidth,e.offsetHeight])});
   const colW=[];list.forEach(n=>{const k=n.d-view.d;colW[k]=Math.max(colW[k]||0,size.get(n.id)[0])});
   const GAP=56,VG=10,colX=[0];for(let k=1;k<colW.length;k++)colX[k]=colX[k-1]+colW[k-1]+GAP;
-  let y=20;const pos=new Map();
+  const FULL=document.body.classList.contains('full'),TOP=FULL?(innerWidth<700?80:70):24;let y=TOP;const pos=new Map();
   (function lay(n){const k=n.d-view.d,[w,h]=size.get(n.id);const kids=open.has(n.id)?(n.c||[]):[];
     if(!kids.length){pos.set(n.id,{x:colX[k],y,w,h});y+=h+VG;return}
     kids.forEach(lay);const a=pos.get(kids[0].id),b=pos.get(kids[kids.length-1].id);
     let cy=(a.y+a.h/2+b.y+b.h/2)/2-h/2;const top=a.y;if(cy<top-h)cy=top;pos.set(n.id,{x:colX[k],y:cy,w,h})})(view);
-  const W=colX[colX.length-1]+colW[colW.length-1]+60,H=y+30;
+  const W=colX[colX.length-1]+colW[colW.length-1]+60+Math.round(stage.clientWidth*.3),H=y+30+Math.round(stage.clientHeight*.35);
   board.style.width=W+'px';board.style.height=H+'px';
   list.forEach(n=>{const p=pos.get(n.id),e=els.get(n.id);e.style.right=(p.x+20)+'px';e.style.top=p.y+'px'});
   wires.setAttribute('width',W);wires.setAttribute('height',H);
@@ -167,7 +168,7 @@ board.addEventListener('click',e=>{const t=e.target.closest('.n');if(!t||moved)r
   const e2=board.querySelector(`.n[data-id="${n.id}"]`);e2&&e2.focus({preventScroll:true});if(opening)reveal(n)});
 function reveal(n){const ks=n.c||[];if(!ks.length)return;const a=board.querySelector(`.n[data-id="${ks[0].id}"]`),b=board.querySelector(`.n[data-id="${ks[ks.length-1].id}"]`),p=board.querySelector(`.n[data-id="${n.id}"]`);if(!a||!p)return;
   const s=stage.getBoundingClientRect(),ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect(),rp=p.getBoundingClientRect();
-  let dx=0,dy=0;const L=Math.min(ra.left,rb.left);if(L<s.left+12)dx=Math.max(L-s.left-12,s.width<700?rp.left+64-s.right:rp.right-s.right+12);
+  let dx=0,dy=0;const L=Math.min(ra.left,rb.left);if(L<s.left+12)dx=Math.max(L-s.left-12,s.width<700?rp.left+130-s.right:rp.right-s.right+12);
   const top=ra.top,bot=rb.bottom;if(bot-top<s.height-24){if(bot>s.bottom-12)dy=bot-s.bottom+12;if(top-dy<s.top+12)dy=top-s.top-12}else dy=Math.min(top,rp.top)-s.top-12;
   if(dx||dy)stage.scrollBy({left:dx,top:dy,behavior:'smooth'})}
 board.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}});
@@ -202,14 +203,14 @@ document.getElementById('next').onclick=()=>go(hi+1);document.getElementById('pr
 {const B=document.body,st=document.getElementById('stage');
  const tip=document.getElementById('tip');try{if(!localStorage.getItem('itmam-tip'))tip.classList.add('on')}catch(e){tip.classList.add('on')}
  document.getElementById('tipx').onclick=()=>{tip.remove();try{localStorage.setItem('itmam-tip','1')}catch(e){}};
- function enter(){B.classList.add('full');document.getElementById('fttl').textContent=(view?view.t:'');
+ function enter(){B.classList.add('full');if(view)draw();document.getElementById('fttl').textContent=(view?view.t:'');
    try{const r=document.documentElement.requestFullscreen;if(r)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
    tip.remove&&tip.classList.remove('on');try{localStorage.setItem('itmam-tip','1')}catch(e){}}
- function exit(){B.classList.remove('full');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+ function exit(){B.classList.remove('full');if(view)draw();try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
  document.getElementById('full').onclick=enter;document.getElementById('fexit').onclick=exit;
  document.getElementById('fin').onclick=()=>document.getElementById('zin').click();
  document.getElementById('fout').onclick=()=>document.getElementById('zout').click();
- document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)B.classList.remove('full')});
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&B.classList.contains('full')){B.classList.remove('full');if(view)draw()}});
  addEventListener('keydown',e=>{if(e.key==='Escape')exit()});}
 addEventListener('hashchange',()=>{const m=location.hash.match(/^#k(\d+)b(\d+)$/);if(!m||!root.c[+m[1]])return;const k=+m[1],bi=+m[2];if(k===K&&bi===0)return;clearHits();if(k!==K)setK(k);setView(0);if(bi>0&&views[bi]){open.add(views[bi].n.id);draw();reveal(views[bi].n)}});
 addEventListener('claude:export',e=>e.detail.setRows('#board',all.map(n=>({'المستوى':n.d,'المسألة':n.t,'المصدر':SRC[n.s||'D']}))));
