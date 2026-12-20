@@ -40,7 +40,7 @@ nav .w{max-width:1240px;margin:auto;padding:8px 16px;display:flex;gap:8px;flex-w
 .tabs button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;min-height:40px;cursor:pointer;font-size:15px}
 .tabs button[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
 .ktabs button{font-weight:700;border-radius:8px;font-size:16px}
-.ktabs button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.ktabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
 .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1 1 auto}
 .tools button{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:40px;padding:4px 12px;cursor:pointer}
 .tools button:focus-visible,.tabs button:focus-visible,input:focus-visible,.n:focus-visible{outline:3px solid #f0b400;outline-offset:2px}
@@ -56,6 +56,7 @@ nav .w{max-width:1240px;margin:auto;padding:8px 16px;display:flex;gap:8px;flex-w
 <button id="prev" aria-label="النتيجة السابقة">‹</button><button id="next" aria-label="النتيجة التالية">›</button>
 <button id="open">فتح الكل</button><button id="shut">طي الكل</button>
 <button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button>
+<button id="full" class="fullb">⛶ ملء الشاشة</button>
 </div>
 </div></nav>
 
@@ -82,6 +83,20 @@ radial-gradient(circle,var(--line) 1px,transparent 1px) 0 0/22px 22px}
 .n[data-d="1"][data-s=D]{border-color:var(--acc)}
 .note{max-width:1240px;margin:auto;padding:10px 16px 28px;font-size:14px;color:var(--mute)}
 </style>
+<style>
+.fullb{font-weight:700;border-color:var(--acc)!important}
+#fbar{display:none;position:fixed;top:10px;left:10px;z-index:20;gap:6px}
+#fbar button{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 16px/1 "Noto Naskh Arabic",serif;box-shadow:0 2px 8px #0003;cursor:pointer;padding:0 12px}
+#fbar .t{max-width:46vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;pointer-events:none;background:var(--band);color:#fff;border-color:var(--band)}
+body.full header,body.full nav,body.full .note,body.full #tip{display:none}
+body.full #fbar{display:flex}
+body.full #stage{height:100vh;height:100dvh}
+#tip{display:none;max-width:1240px;margin:8px auto 0;padding:8px 14px;border-radius:8px;background:var(--hi);color:var(--ink);font-size:14px;align-items:center;gap:10px;justify-content:space-between}
+#tip button{border:0;background:transparent;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer;min-height:36px}
+@media(max-width:900px){#tip.on{display:flex}}
+</style>
+<div id="tip"><span>للحصول على مساحة أوسع: اضغط «⛶ ملء الشاشة» فتختفي العناوين والأزرار وتبقى الخرائط وحدها، ويناسب ذلك الوضع الطولي والعرضي للجوال.</span><button id="tipx">حسنًا</button></div>
+<div id="fbar"><button id="fexit" aria-label="إظهار العناوين والأزرار">✕ القوائم</button><button id="fin" aria-label="تكبير">+</button><button id="fout" aria-label="تصغير">−</button><button class="t" id="fttl" tabindex="-1"></button></div>
 <main><div id="stage" tabindex="0" aria-label="الخريطة الذهنية"><div id="board"><svg id="wires"></svg></div></div></main>
 <p class="note"><b>المنشور حتى الآن: كتاب الطهارة وكتاب الصلاة. ويُحدَّث الموقع تباعًا بإضافة بقية كتب «إتمام المطالب» حتى يكتمل الكتاب بإذن الله.</b><br>انقر المسألة لتفتح فروعها أو تطويها، واسحب الخريطة لتتنقل فيها. لون كل مسألة يدل على المتن الذي جاءت منه كما في الكتاب. وإذا اجتمع في المسألة أكثر من متن، فلونها لون أول تكملة فيها، وما لم يُلوَّن فهو من دليل الطالب.</p>
 
@@ -177,6 +192,19 @@ let tm;q.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{const
   hits=scope.filter(n=>norm(n.t).includes(v));hi=-1;if(!hits.length){hitsEl.textContent='لا نتائج';draw()}else go(0)},250)});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go(hi+1)}});
 document.getElementById('next').onclick=()=>go(hi+1);document.getElementById('prev').onclick=()=>go(hi-1);
+
+{const B=document.body,st=document.getElementById('stage');
+ const tip=document.getElementById('tip');try{if(!localStorage.getItem('itmam-tip'))tip.classList.add('on')}catch(e){tip.classList.add('on')}
+ document.getElementById('tipx').onclick=()=>{tip.remove();try{localStorage.setItem('itmam-tip','1')}catch(e){}};
+ function enter(){B.classList.add('full');document.getElementById('fttl').textContent=(view?view.t:'');
+   try{const r=document.documentElement.requestFullscreen;if(r)document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+   tip.remove&&tip.classList.remove('on');try{localStorage.setItem('itmam-tip','1')}catch(e){}}
+ function exit(){B.classList.remove('full');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+ document.getElementById('full').onclick=enter;document.getElementById('fexit').onclick=exit;
+ document.getElementById('fin').onclick=()=>document.getElementById('zin').click();
+ document.getElementById('fout').onclick=()=>document.getElementById('zout').click();
+ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)B.classList.remove('full')});
+ addEventListener('keydown',e=>{if(e.key==='Escape')exit()});}
 addEventListener('claude:export',e=>e.detail.setRows('#board',all.map(n=>({'المستوى':n.d,'المسألة':n.t,'المصدر':SRC[n.s||'D']}))));
 const hm=location.hash.match(/^#k(\d+)b(\d+)$/)||location.hash.match(/^#()b(\d+)$/);
 document.fonts.ready.then(()=>{const k=hm&&root.c[+hm[1]||0]?(+hm[1]||0):0;setK(k);setView(hm&&views[hm[2]]?+hm[2]:1)});
