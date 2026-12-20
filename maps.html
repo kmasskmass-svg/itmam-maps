@@ -81,6 +81,7 @@ radial-gradient(circle,var(--line) 1px,transparent 1px) 0 0/22px 22px}
 .n.cur{outline:3px solid #f0b400}
 .n[data-s=R]{--c:var(--R)}.n[data-s=G]{--c:var(--G)}.n[data-s=B]{--c:var(--B)}.n[data-s=N]{--c:var(--N)}.n[data-s=D]{--c:var(--D)}
 .n[data-d="1"][data-s=D]{border-color:var(--acc)}
+#tabs{display:none}
 .note{max-width:1240px;margin:auto;padding:10px 16px 28px;font-size:14px;color:var(--mute)}
 </style>
 <style>
@@ -120,7 +121,7 @@ function setK(k){K=k;const kn=root.c[k];views=[{t:'الكتاب كاملًا',n:
   tabs.innerHTML=views.map((v,i)=>`<button data-i="${i}" aria-pressed="false">${esc(v.t)}</button>`).join('');
   ktabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));const kb=ktabs.querySelector(`button[data-k="${k}"]`);if(kb)kb.scrollIntoView({block:'nearest',inline:'center'});
   document.getElementById('kt').textContent=kn.t;document.getElementById('pdf').href=kn.pdf;document.title='خرائط إتمام المطالب: '+kn.t}
-ktabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b){clearHits();setK(+b.dataset.k);setView(1)}});
+ktabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b){clearHits();setK(+b.dataset.k);setView(0)}});
 
 function setView(i,keep){
   view=views[i].n;
@@ -162,8 +163,13 @@ function draw(){
 }
 function sizeBox(W,H){board.style.marginBottom=(H*zoom-H)+'px';board.style.marginLeft=(W*zoom-W)+'px'}
 board.addEventListener('click',e=>{const t=e.target.closest('.n');if(!t||moved)return;const n=all[+t.dataset.id];
-  if(!(n.c||[]).length)return;if(open.has(n.id)){(function close(m){open.delete(m.id);(m.c||[]).forEach(close)})(n)}else open.add(n.id);draw();
-  const e2=board.querySelector(`.n[data-id="${n.id}"]`);e2&&e2.focus({preventScroll:true})});
+  if(!(n.c||[]).length)return;const opening=!open.has(n.id);const close=m=>{open.delete(m.id);(m.c||[]).forEach(close)};if(!opening)close(n);else{if(n.p)(n.p.c||[]).forEach(x=>{if(x!==n&&open.has(x.id))close(x)});open.add(n.id)}draw();
+  const e2=board.querySelector(`.n[data-id="${n.id}"]`);e2&&e2.focus({preventScroll:true});if(opening)reveal(n)});
+function reveal(n){const ks=n.c||[];if(!ks.length)return;const a=board.querySelector(`.n[data-id="${ks[0].id}"]`),b=board.querySelector(`.n[data-id="${ks[ks.length-1].id}"]`),p=board.querySelector(`.n[data-id="${n.id}"]`);if(!a||!p)return;
+  const s=stage.getBoundingClientRect(),ra=a.getBoundingClientRect(),rb=b.getBoundingClientRect(),rp=p.getBoundingClientRect();
+  let dx=0,dy=0;const L=Math.min(ra.left,rb.left);if(L<s.left+12)dx=Math.max(L-s.left-12,s.width<700?rp.left+64-s.right:rp.right-s.right+12);
+  const top=ra.top,bot=rb.bottom;if(bot-top<s.height-24){if(bot>s.bottom-12)dy=bot-s.bottom+12;if(top-dy<s.top+12)dy=top-s.top-12}else dy=Math.min(top,rp.top)-s.top-12;
+  if(dx||dy)stage.scrollBy({left:dx,top:dy,behavior:'smooth'})}
 board.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}});
 tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b){clearHits();setView(+b.dataset.i)}});
 document.getElementById('open').onclick=()=>{(function o(n){if((n.c||[]).length){open.add(n.id);n.c.forEach(o)}})(view);draw()};
@@ -179,7 +185,7 @@ const norm=s=>s.replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').r
 const q=document.getElementById('q'),hitsEl=document.getElementById('hits');
 function clearHits(){hits=[];hi=-1;hitsEl.textContent=''}
 function go(i){if(!hits.length)return;hi=(i+hits.length)%hits.length;const n=hits[hi];
-  let kk=n;while(kk.p&&kk.p!==root)kk=kk.p;const ki=root.c.indexOf(kk);if(ki!==K){setK(ki);setView(1,true)}
+  let kk=n;while(kk.p&&kk.p!==root)kk=kk.p;const ki=root.c.indexOf(kk);if(ki!==K){setK(ki);open=new Set();setView(0,true)}
   const kn=root.c[K];let top=n;while(top.p&&top.p!==kn)top=top.p;const vi=view===kn?0:views.findIndex(v=>v.n===top);
   if(view!==kn&&views[vi]&&views[vi].n!==view)setView(vi,true);
   for(let m=n.p;m;m=m.p)open.add(m.id);draw();
@@ -205,9 +211,10 @@ document.getElementById('next').onclick=()=>go(hi+1);document.getElementById('pr
  document.getElementById('fout').onclick=()=>document.getElementById('zout').click();
  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)B.classList.remove('full')});
  addEventListener('keydown',e=>{if(e.key==='Escape')exit()});}
+addEventListener('hashchange',()=>{const m=location.hash.match(/^#k(\d+)b(\d+)$/);if(!m||!root.c[+m[1]])return;const k=+m[1],bi=+m[2];if(k===K&&bi===0)return;clearHits();if(k!==K)setK(k);setView(0);if(bi>0&&views[bi]){open.add(views[bi].n.id);draw();reveal(views[bi].n)}});
 addEventListener('claude:export',e=>e.detail.setRows('#board',all.map(n=>({'المستوى':n.d,'المسألة':n.t,'المصدر':SRC[n.s||'D']}))));
 const hm=location.hash.match(/^#k(\d+)b(\d+)$/)||location.hash.match(/^#()b(\d+)$/);
-document.fonts.ready.then(()=>{const k=hm&&root.c[+hm[1]||0]?(+hm[1]||0):0;setK(k);setView(hm&&views[hm[2]]?+hm[2]:1)});
+document.fonts.ready.then(()=>{const k=hm&&root.c[+hm[1]||0]?(+hm[1]||0):0;setK(k);const bi=hm?+hm[2]:0;if(bi>0&&views[bi]){setView(0);open.add(views[bi].n.id);draw();reveal(views[bi].n)}else setView(0)});
 }
 </script>
 </body>
